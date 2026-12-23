@@ -1,0 +1,34 @@
+services:
+  fitness-rag:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: higains-fitness-rag:latest
+    container_name: higains-fitness-rag
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Keep code, data, and cache paths inside the container / volume.
+      KNOWLEDGE_BASE_DIR: /app/knowledge_base
+      CHROMA_DIR: /app/data/chroma
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      ANONYMIZED_TELEMETRY: "False"
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    volumes:
+      - fitness_rag_data:/app/data/chroma
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  fitness_rag_data:
+    name: higains_fitness_rag_data
