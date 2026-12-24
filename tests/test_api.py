@@ -68,6 +68,38 @@ def test_ask_in_scope_then_out_of_scope(settings) -> None:
     assert len(answer_llm.calls) == 1
 
 
+@pytest.mark.parametrize(
+    ("measurement_system", "expected_instruction"),
+    [
+        ("us-customary", "Use US customary units by default"),
+        ("metric", "Use metric units by default"),
+    ],
+)
+def test_ask_uses_locale_and_measurement_headers(
+    settings, measurement_system: str, expected_instruction: str
+) -> None:
+    decision = make_decision(
+        category=ScopeCategory.EXERCISE_TECHNIQUE,
+        search_query="How do I squat with good form?",
+    )
+    rag, _, _, answer_llm = make_rag(settings, decisions=decision)
+
+    with _client(settings, rag) as client:
+        response = client.post(
+            "/v1/ask",
+            json={"question": "How do I squat with good form?"},
+            headers={
+                "Accept-Language": "en-US",
+                "X-Measurement-System": measurement_system,
+            },
+        )
+
+    assert response.status_code == 200
+    answer_system_prompt = answer_llm.calls[0][0].content
+    assert "US English spelling and terminology" in answer_system_prompt
+    assert expected_instruction in answer_system_prompt
+
+
 def test_ask_accepts_history_and_follow_up(settings) -> None:
     decision = make_decision(
         category=ScopeCategory.HYPERTROPHY,

@@ -88,7 +88,13 @@ def create_app(
             allow_origins=settings.cors_origin_list,
             allow_credentials=False,
             allow_methods=["GET", "POST", "OPTIONS"],
-            allow_headers=["Content-Type", "X-API-Key", "Authorization"],
+            allow_headers=[
+                "Content-Type",
+                "X-API-Key",
+                "Authorization",
+                "Accept-Language",
+                "X-Measurement-System",
+            ],
         )
 
     def require_api_key(
@@ -155,12 +161,20 @@ def create_app(
     def ask(
         payload: AskRequest,
         _: Annotated[None, Depends(require_api_key)],
+        accept_language: Annotated[
+            str | None, Header(alias="Accept-Language")
+        ] = None,
+        measurement_system: Annotated[
+            str | None, Header(alias="X-Measurement-System")
+        ] = None,
     ) -> PlainTextResponse:
         try:
             result = rag.ask(
                 question=payload.question,
                 history=payload.history,
                 top_k=payload.top_k,
+                response_locale=accept_language,
+                measurement_system=measurement_system,
             )
             return PlainTextResponse(result.answer)
         except RAGNotReadyError as exc:

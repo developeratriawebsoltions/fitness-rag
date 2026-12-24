@@ -210,6 +210,8 @@ Windows PowerShell:
 
 ```powershell
 $headers = @{ "Content-Type" = "application/json" }
+$headers["Accept-Language"] = "en-US"
+$headers["X-Measurement-System"] = "us-customary"
 # If RAG_API_KEY is set in .env, uncomment the next line:
 # $headers["X-API-Key"] = "your-rag-api-key"
 
@@ -229,7 +231,11 @@ import httpx
 response = httpx.post(
     "http://localhost:8000/v1/ask",
     json={"question": "How many sets per week should I do for hypertrophy?"},
-    headers={"X-API-Key": "your-rag-api-key"},  # omit if RAG_API_KEY is empty
+    headers={
+        "X-API-Key": "your-rag-api-key",
+        "Accept-Language": "en-US",
+        "X-Measurement-System": "us-customary",
+    },  # omit X-API-Key if RAG_API_KEY is empty
     timeout=60,
 )
 print(response.status_code)
@@ -242,6 +248,8 @@ curl (macOS / Linux / Git Bash):
 curl -s http://localhost:8000/v1/ask \
   -H "Content-Type: application/json" \
   -H "X-API-Key: your-rag-api-key" \
+  -H "Accept-Language: en-US" \
+  -H "X-Measurement-System: us-customary" \
   -d '{"question":"How do I squat with good form?"}'
 ```
 
@@ -322,6 +330,16 @@ Base URL: `http://localhost:8000` (change `HOST_PORT` in `.env` if needed).
 | `question` | string | Yes | 1–1500 characters after trimming whitespace |
 | `history` | array | No | Up to 20 prior turns; each has `role` = `user` or `assistant` and `content` = 1–4000 characters |
 | `top_k` | integer | No | 1–10; overrides `TOP_K` for this request |
+
+### Regional request headers
+
+| Header | Default | Supported values |
+| --- | --- | --- |
+| `Accept-Language` | `en-US` | English responses use US spelling and terminology; other responses follow the user's language |
+| `X-Measurement-System` | `us-customary` | `us-customary` or `metric` |
+
+The measurement-system header controls the default units in grounded answers.
+Explicit unit requests in the user's question take precedence.
 
 ### Status codes
 

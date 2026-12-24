@@ -43,6 +43,16 @@ INDEX_SCHEMA_VERSION = 1
 MAX_SEARCH_QUERY_CHARS = 500
 
 
+def _normalize_response_locale(value: str | None) -> str:
+    locale = (value or "").split(",", 1)[0].strip().lower()
+    return "en-US" if not locale or locale in {"en", "en-us"} else "same-as-user"
+
+
+def _normalize_measurement_system(value: str | None) -> str:
+    system = (value or "").strip().lower()
+    return "metric" if system == "metric" else "us-customary"
+
+
 class RAGError(RuntimeError):
     """Base class for expected service errors."""
 
@@ -316,6 +326,8 @@ class FitnessRAG:
         question: str,
         history: list[HistoryMessage] | None = None,
         top_k: int | None = None,
+        response_locale: str | None = None,
+        measurement_system: str | None = None,
     ) -> AskResponse:
         self._ensure_ready()
         started = time.perf_counter()
@@ -352,6 +364,8 @@ class FitnessRAG:
             context=context,
             question=cleaned_question,
             history=prepared_history,
+            response_locale=response_locale,
+            measurement_system=measurement_system,
         )
         response = self._generate_answer(messages, request_id=request_id)
         answer = self._extract_text(response).strip()
@@ -494,9 +508,29 @@ class FitnessRAG:
         context: str,
         question: str,
         history: list[HistoryMessage],
+        response_locale: str | None = None,
+        measurement_system: str | None = None,
     ) -> list[BaseMessage]:
+        locale_instruction = (
+            "When responding in English, use natural US English spelling and terminology."
+            if _normalize_response_locale(response_locale) == "en-US"
+            else "Answer in the same language as the user's question."
+        )
+        units_instruction = (
+            "Use US customary units by default (lb, ft/in, miles, °F). If the user "
+            "uses or requests metric units, keep or accurately convert to metric."
+            if _normalize_measurement_system(measurement_system) == "us-customary"
+            else "Use metric units by default (kg, cm, km, °C). If the user uses or "
+            "requests US customary units, keep or accurately convert to those units."
+        )
         messages: list[BaseMessage] = [
-            SystemMessage(content=ANSWER_SYSTEM_PROMPT),
+            SystemMessage(
+                content=(
+                    f"{ANSWER_SYSTEM_PROMPT}\n\nREGIONAL STYLE\n"
+                    f"- {locale_instruction}\n"
+                    f"- {units_instruction}"
+                )
+            ),
         ]
         for item in history:
             if item.role == "user":

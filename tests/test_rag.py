@@ -66,10 +66,24 @@ def test_in_scope_question_returns_answer_sources_and_usage(settings) -> None:
     assert embeddings.query_calls == 1
 
     answer_messages = answer_llm.calls[0]
+    assert "US English spelling and terminology" in answer_messages[0].content
+    assert "Use US customary units by default" in answer_messages[0].content
     assert "KNOWLEDGE BASE CONTEXT" in answer_messages[-1].content
     assert "How do I squat with good form?" in answer_messages[-1].content
     assert "[1]" in answer_messages[-1].content
     assert "Squat Pattern" in answer_messages[-1].content
+
+
+def test_metric_measurement_system_overrides_default(settings) -> None:
+    rag, _, _, answer_llm = make_rag(settings)
+
+    rag.ask(
+        "How do I squat with good form?",
+        measurement_system="metric",
+    )
+
+    answer_system_prompt = answer_llm.calls[0][0].content
+    assert "Use metric units by default" in answer_system_prompt
 
 
 def test_follow_up_uses_classifier_search_query_and_history(settings) -> None:
