@@ -34,7 +34,7 @@ class Settings(BaseSettings):
 
     # OpenAI
     openai_api_key: SecretStr | None = None
-    openai_model: str = "gpt-5.4-mini"
+    openai_model: str = "gpt-4o-mini"
     openai_classifier_model: str | None = None
     openai_embedding_model: str = "text-embedding-3-small"
     openai_base_url: str | None = None
